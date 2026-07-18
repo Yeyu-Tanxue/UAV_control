@@ -1,0 +1,12 @@
+{
+  "system_address": "udp://:14540",
+  "takeoff_altitude_m": 5.0,
+  "hover_seconds": 10.0,
+  "telemetry_rate_hz": 10.0,
+  "connect_timeout_s": 30.0,
+  "health_timeout_s": 90.0,
+  "takeoff_timeout_s": 45.0,
+  "landing_timeout_s": 90.0,
+  "log_dir": "logs"
+}
+

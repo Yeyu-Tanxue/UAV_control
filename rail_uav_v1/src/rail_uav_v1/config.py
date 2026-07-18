@@ -1,0 +1,52 @@
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+
+@dataclass(frozen=True, slots=True)
+class FlightConfig:
+    system_address: str = "udp://:14540"
+    takeoff_altitude_m: float = 5.0
+    hover_seconds: float = 10.0
+    telemetry_rate_hz: float = 10.0
+    connect_timeout_s: float = 30.0
+    health_timeout_s: float = 90.0
+    takeoff_timeout_s: float = 45.0
+    landing_timeout_s: float = 90.0
+    log_dir: str = "logs"
+
+    @classmethod
+    def from_json(cls, path: str | Path) -> "FlightConfig":
+        config_path = Path(path)
+        with config_path.open("r", encoding="utf-8") as stream:
+            data: dict[str, Any] = json.load(stream)
+        unknown = set(data) - set(cls.__dataclass_fields__)
+        if unknown:
+            raise ValueError(f"配置中存在未知字段: {', '.join(sorted(unknown))}")
+        config = cls(**data)
+        config.validate()
+        return config
+
+    def validate(self) -> None:
+        if not self.system_address.startswith(("udp://", "tcp://", "serial://")):
+            raise ValueError("system_address 必须使用 udp://、tcp:// 或 serial://")
+        if not 0.5 <= self.takeoff_altitude_m <= 20.0:
+            raise ValueError("V1起飞高度必须在0.5—20米之间")
+        if self.hover_seconds < 0:
+            raise ValueError("悬停时间不能为负数")
+        if not 1.0 <= self.telemetry_rate_hz <= 100.0:
+            raise ValueError("遥测频率必须在1—100 Hz之间")
+        for name in (
+            "connect_timeout_s",
+            "health_timeout_s",
+            "takeoff_timeout_s",
+            "landing_timeout_s",
+        ):
+            if getattr(self, name) <= 0:
+                raise ValueError(f"{name} 必须大于0")
+        if not self.log_dir.strip():
+            raise ValueError("log_dir 不能为空")
+

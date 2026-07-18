@@ -1,0 +1,497 @@
+\documentclass[UTF8,a4paper,11pt,fontset=none]{ctexart}
+
+\usepackage{geometry}
+\geometry{left=22mm,right=22mm,top=22mm,bottom=24mm,headheight=15pt}
+\usepackage{fontspec}
+\setCJKmainfont[AutoFakeBold=2]{SimSun}
+\setCJKsansfont[AutoFakeBold=2]{SimHei}
+\setCJKmonofont{KaiTi}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont{Consolas}
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit}
+
+\definecolor{RailBlue}{HTML}{155A8A}
+\definecolor{RailDark}{HTML}{263746}
+\definecolor{RailLight}{HTML}{EAF2F8}
+\definecolor{RailGreen}{HTML}{2E7D5B}
+\definecolor{RailOrange}{HTML}{C76A18}
+\definecolor{RailGray}{HTML}{F3F5F6}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=RailBlue,
+  urlcolor=RailBlue,
+  citecolor=RailGreen,
+  pdfauthor={轨道冰雪自主采集项目组},
+  pdftitle={无人机轨道自主采集V1实施与采购计划}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small 无人机轨道自主采集 V1}
+\fancyhead[R]{\small 实施与采购计划}
+\fancyfoot[C]{\small \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\titleformat{\section}{\Large\bfseries\sffamily\color{RailDark}}{\thesection}{0.75em}{}
+\titleformat{\subsection}{\large\bfseries\sffamily\color{RailBlue}}{\thesubsection}{0.75em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\sffamily\color{RailGreen}}{\thesubsubsection}{0.75em}{}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0.25em}
+\renewcommand{\arraystretch}{1.28}
+
+\newcommand{\decisionbox}[1]{%
+  \begin{center}
+  \fcolorbox{RailBlue}{RailLight}{\parbox{0.91\textwidth}{\textbf{当前决策：}#1}}
+  \end{center}
+}
+
+\newcommand{\riskbox}[1]{%
+  \begin{center}
+  \fcolorbox{RailOrange}{white}{\parbox{0.91\textwidth}{\textbf{安全提示：}#1}}
+  \end{center}
+}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  \vspace*{18mm}
+  {\sffamily\bfseries\fontsize{26}{34}\selectfont\color{RailDark}
+    无人机轨道自主采集 V1\par}
+  \vspace{4mm}
+  {\sffamily\bfseries\fontsize{20}{28}\selectfont\color{RailBlue}
+    实施、采购与数据规划\par}
+  \vspace{15mm}
+
+  \begin{tikzpicture}
+    \draw[RailBlue,line width=2.2pt] (-5.6,0.28) -- (5.6,0.28);
+    \draw[RailDark,line width=2.2pt] (-5.6,-0.28) -- (5.6,-0.28);
+    \foreach \x in {-5.4,-4.6,...,5.4} {
+      \draw[RailOrange,line width=1.1pt] (\x,-0.55) -- (\x,0.55);
+    }
+    \node[fill=white,draw=RailBlue,rounded corners=3pt,inner sep=8pt] at (0,0)
+      {\sffamily\bfseries RTK 主导航 \quad PX4 安全控制 \quad 下视数据采集};
+  \end{tikzpicture}
+
+  \vfill
+  \begin{tabular}{rl}
+    \textbf{文档性质：} & 一个月 V1 实施方案与后续采购依据 \\
+    \textbf{面向对象：} & 导师、项目组 \\
+    \textbf{版本：} & V1.0 \\
+    \textbf{日期：} & 2026 年 7 月 17 日 \\
+    \textbf{试验边界：} & 封闭、停用、无带电接触网的试验轨道
+  \end{tabular}
+  \vspace{18mm}
+\end{titlepage}
+
+\pagenumbering{Roman}
+\section*{执行摘要}
+\addcontentsline{toc}{section}{执行摘要}
+
+本项目希望使用无人机从轨道上方持续采集冰雪覆盖图像，减少人员在恶劣天气中的暴露，并避免车轮改变轨道表面状态。当前技术路线已收敛为：\textbf{精确轨道中线作为先验，RTK 作为主要水平定位手段，PX4 承担飞行稳定和失效保护；相机在近期只承担数据采集，不参与控制。}
+
+一个月内的 V1 不购买硬件，也不宣称验证真实 RTK 精度。V1 的任务是在 PX4 软件在环仿真中完成 200 m 直线加缓弯循迹，建立可替换的轨道数据接口，并用 FIXED、FLOAT、LOST 三种定位状态验证降速、悬停和降落逻辑。仿真验收后，再采购飞控、RTK、激光测距、相机和必要的记录与安全设备。
+
+\decisionbox{本月只完成仿真闭环；硬件采购放在 V1 仿真验收之后。采购清单不包含 Jetson、GPU、AI 推理或视觉控制设备。}
+
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+\section{项目目标、边界与成功标准}
+
+\subsection{项目目标}
+
+目标系统在人工起飞许可、目视监控和紧急接管的前提下，沿预先测得的轨道中线低速飞行，并保存与轨道里程关联的下视影像和飞行遥测。系统应能识别定位质量下降，在定位不可靠时停止继续沿轨前进。
+
+V1 用仿真回答四个问题：
+
+\begin{enumerate}
+  \item 轨道中心线能否以稳定、可替换的格式进入控制程序；
+  \item MAVSDK-Python 能否持续向 PX4 发送可控的速度、高度和航向目标；
+  \item 直线和缓弯上的横向误差能否达到项目的初始指标；
+  \item RTK 质量降级、定位中断和控制进程退出时，系统能否进入确定的安全状态。
+\end{enumerate}
+
+\subsection{V1 范围}
+
+\begin{tabularx}{\textwidth}{>{\bfseries\color{RailGreen}}p{0.17\textwidth}X}
+\toprule
+包含 & PX4 v1.17、Gazebo Harmonic、QGroundControl、MAVSDK-Python；合成轨道；RTK 状态模拟；自动起飞、循迹、悬停和降落；遥测与误差报告；相机采集接口。\\
+\midrule
+不包含 & 真实 RTK、真实飞行、ROS 2、Jetson、视觉控制、轨道分割、避障、道岔处理、校园轨道三维复刻和降雪天气外场试验。\\
+\bottomrule
+\end{tabularx}
+
+\subsection{V1 验收指标}
+
+\begin{longtable}{p{0.25\textwidth}p{0.55\textwidth}}
+\toprule
+\textbf{指标} & \textbf{验收标准} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{指标} & \textbf{验收标准} \\
+\midrule
+\endhead
+路线完成度 & 连续 3 次完成约 200 m、包含直线和缓弯的自主循迹，终点悬停后自动降落。\\
+横向误差 & 排除起飞、接近和降落阶段后，绝对横向误差不超过 0.5 m 的时间占比达到 95\%。\\
+高度误差 & 相对轨面高度误差不超过 0.3 m 的时间占比达到 95\%。\\
+控制连续性 & Offboard 控制循环不低于 10 Hz，不出现未解释的持续指令中断。\\
+RTK FLOAT & FLOAT 持续 0.5 s 后触发降级，1 s 内将目标速度从 1.0 m/s 降至 0.5 m/s。\\
+RTK LOST & LOST 持续 1 s 后停止沿轨推进，2 s 内稳定悬停；持续 10 s 后自动降落。\\
+进程故障 & 人为结束控制程序后，PX4 按 Offboard-loss 配置进入悬停或降落保护。\\
+可复现性 & 自动保存版本、配置、原始遥测、事件、误差统计和图表，并可按说明重复运行。\\
+资源限制 & 当前 WSL 8 GB 内存限制下，默认无界面仿真不发生内存耗尽。\\
+\bottomrule
+\end{longtable}
+
+\section{V1 系统方案}
+
+\subsection{总体结构}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=9mm and 13mm,
+  block/.style={draw=RailBlue,rounded corners=2pt,fill=RailLight,minimum width=28mm,minimum height=11mm,align=center,font=\small\sffamily},
+  safety/.style={draw=RailOrange,rounded corners=2pt,fill=white,minimum width=28mm,minimum height=11mm,align=center,font=\small\sffamily},
+  data/.style={draw=RailGreen,rounded corners=2pt,fill=white,minimum width=28mm,minimum height=11mm,align=center,font=\small\sffamily},
+  arr/.style={-{Latex[length=2.5mm]},thick,color=RailDark}
+]
+  \node[data] (route) {轨道中线\\CSV/ENU};
+  \node[block,right=of route] (provider) {定位提供器\\FIXED/FLOAT/LOST};
+  \node[block,right=of provider] (guidance) {循迹制导\\投影与预瞄};
+  \node[block,right=of guidance] (mavsdk) {MAVSDK\\Offboard 10 Hz};
+  \node[safety,right=of mavsdk] (px4) {PX4\\稳定与失效保护};
+  \node[block,right=of px4] (gz) {Gazebo\\X500 与轨道};
+  \node[data,below=of guidance] (logger) {遥测和事件记录\\误差统计与图表};
+  \node[data,below=of mavsdk] (camera) {相机采集接口\\V1 为空实现};
+
+  \draw[arr] (route) -- (provider);
+  \draw[arr] (provider) -- (guidance);
+  \draw[arr] (guidance) -- (mavsdk);
+  \draw[arr] (mavsdk) -- (px4);
+  \draw[arr] (px4) -- (gz);
+  \draw[arr] (gz.south) |- (provider.south);
+  \draw[arr] (guidance) -- (logger);
+  \draw[arr] (mavsdk) -- (camera);
+  \draw[arr] (camera) -- (logger);
+\end{tikzpicture}}
+\caption{V1 仿真闭环结构}
+\end{figure}
+
+工程放在 \verb|/home/uav/workspace/rail_uav_v1|，与 PX4 源码仓库分离。PX4 保持固定标签，项目代码只通过 MAVSDK 和配置文件与其交互，避免将试验代码混入上游仓库。
+
+\subsection{轨道和坐标接口}
+
+V1 使用局部东、北、天坐标系 ENU 保存轨道数据，进入 PX4 前统一转换为北、东、地坐标系 NED。合成轨道总长约 200 m，由直线、缓弯和切线直线组成，每 0.5 m 采样。
+
+中心线的最小输入格式为：
+
+\begin{verbatim}
+point_id,s_m,e_m,n_m,u_m
+0,0.0,0.0,0.0,0.0
+1,0.5,0.5,0.0,0.0
+\end{verbatim}
+
+真实轨道数据导入后仍转换成该接口，因此控制器无需感知原始数据来自 WGS84、投影坐标还是测量控制网。
+
+\subsection{循迹控制}
+
+\begin{itemize}
+  \item 控制频率：默认 10 Hz，所有控制周期使用单调时钟记录时间戳；
+  \item 轨道投影：将当前位置投影到中心线折线，得到最近点、沿线里程和带符号横向误差；
+  \item 预瞄距离：默认 3 m，可在 2 m 至 5 m 范围内配置；
+  \item 正常速度：1.0 m/s；FLOAT 状态速度：0.5 m/s；
+  \item 横向修正：比例增益初值为 0.8 每秒，横向速度上限 0.5 m/s；
+  \item 相对高度：默认 5 m，垂直速度上限 0.5 m/s；
+  \item 终点动作：到达终点后悬停 3 s，再自动降落。
+\end{itemize}
+
+\subsection{RTK 状态模拟和安全状态机}
+
+V1 的定位提供器包装 Gazebo/PX4 的本地位置，并在上层注入定位质量，不修改飞控底层传感器模型：
+
+\begin{longtable}{p{0.18\textwidth}p{0.27\textwidth}p{0.43\textwidth}}
+\toprule
+\textbf{状态} & \textbf{模拟方式} & \textbf{控制行为} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{状态} & \textbf{模拟方式} & \textbf{控制行为} \\
+\midrule
+\endhead
+FIXED & 水平噪声标准差 0.02 m，高程噪声标准差 0.05 m & 按 1.0 m/s 正常循迹。\\
+FLOAT & 水平噪声标准差 0.5 m，高程噪声标准差 1.0 m & 持续 0.5 s 后降速，继续受参考线约束。\\
+LOST & 停止提供新的定位观测 & 持续 1 s 后悬停，持续 10 s 后降落。\\
+\bottomrule
+\end{longtable}
+
+状态机固定为：连接、起飞、接近中线、正常循迹、降级、悬停和降落。控制程序意外停止发送 Offboard 指令时，由 PX4 的 Offboard-loss 参数执行最后保护。
+
+\subsection{记录接口}
+
+每个控制周期至少记录以下字段：
+
+\begin{verbatim}
+timestamp_us,position_e_m,position_n_m,position_u_m,
+velocity_e_mps,velocity_n_mps,velocity_u_mps,yaw_rad,
+target_e_m,target_n_m,target_u_m,route_s_m,
+cross_track_error_m,height_error_m,rtk_state,flight_state,
+command_vn_mps,command_ve_mps,command_vd_mps
+\end{verbatim}
+
+预留的 \verb|CollectorSink| 接口接收帧时间戳、图像编号和同一时刻的遥测快照。V1 使用空实现和模拟事件测试，不实际录制图像。
+
+\section{一个月工作计划}
+
+\begin{longtable}{p{0.12\textwidth}p{0.46\textwidth}p{0.30\textwidth}}
+\toprule
+\textbf{时间} & \textbf{工作内容} & \textbf{可检查输出} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{时间} & \textbf{工作内容} & \textbf{可检查输出} \\
+\midrule
+\endhead
+第 1 周 & 建立独立 Git 工程、Python 虚拟环境和固定依赖；完成 MAVSDK 连接、起飞、悬停和降落；实现中心线读取、ENU/NED 转换和遥测记录；编写坐标与投影单元测试。 & 一键起降；完整遥测文件；基础测试通过。\\
+第 2 周 & 从同一份中心线生成简化 Gazebo 轨道；实现最近点、里程、横向误差、预瞄点和 Offboard 速度控制；调整直线、缓弯和高度参数。 & 完整飞完 200 m；自动生成轨迹和误差曲线。\\
+第 3 周 & 实现 FIXED、FLOAT、LOST 注入；完成降速、悬停、超时降落和控制进程退出保护；增加场景配置和相机采集接口。 & 正常、FLOAT、LOST、进程退出四类场景脚本。\\
+第 4 周 & 连续执行不少于 3 次完整飞行；冻结依赖和配置；整理日志、统计、架构图、演示视频、使用说明和测试报告。 & 可复现的 V1 验收包和导师演示材料。\\
+\bottomrule
+\end{longtable}
+
+\section{仿真验收后的采购方案}
+
+\subsection{采购原则与时点}
+
+\decisionbox{只有 V1 连续三次通过仿真验收后才开始采购。采购范围覆盖飞行、RTK、测距、影像记录和人工安全链路，不采购 Jetson 或视觉控制硬件。}
+
+优先购买成套开发平台，以减少焊接和接口不一致。询价时必须要求卖家列出套件内的飞控、普通 GNSS、数传、电源模块、电机、ESC、桨和连接线，防止重复采购。若 X500 V2 套件已经包含 M10 GNSS，可将其保留为普通定位和故障排查备件，不再额外购买普通 GNSS。
+
+\subsection{必要物料清单}
+
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{>{\centering\arraybackslash}p{0.055\textwidth}p{0.14\textwidth}p{0.255\textwidth}>{\centering\arraybackslash}p{0.055\textwidth}p{0.13\textwidth}p{0.27\textwidth}}
+\toprule
+\textbf{序号} & \textbf{类别} & \textbf{建议规格} & \textbf{数量} & \textbf{预算} & \textbf{采购说明} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{序号} & \textbf{类别} & \textbf{建议规格} & \textbf{数量} & \textbf{预算} & \textbf{采购说明} \\
+\midrule
+\endhead
+1 & 飞行平台 & X500 V2 开发套件：Pixhawk 6C、PM02、电机、ESC、桨、机架和数传 & 1 套 & 4000 至 6000 元 & S500 可作预算替代。X500 的安装刚性和载荷空间更适合相机与记录器。\\
+2 & RTK 机载端 & u-blox ZED-F9P 级 Rover、天线和 Pixhawk 线缆 & 1 套 & 2000 至 4000 元 & 需确认 PX4 驱动、UART 接口、天线和支架均包含。\\
+3 & RTK 基站 & F9P Base、测量天线、USB、三脚架和地面供电 & 1 套 & 2500 至 5000 元 & 同时保留 CORS/NTRIP 接口；Base 和 Rover 不能买错版本。\\
+4 & 下视测距 & TF02-Pro 或同等级户外激光测距，量程覆盖 5 m & 1 套 & 700 至 1500 元 & 到货后必须测试日光、雪面、降雪和倾斜条件。\\
+5 & 下视相机 & IMX296 级彩色全局快门 USB3 相机、6 mm 左右镜头和支架 & 1 套 & 1500 至 3000 元 & 只负责采集；要求手动曝光、固定焦距和短曝光能力。\\
+6 & 记录主机 & Raspberry Pi 5 4 GB、主动散热和 RTC & 1 套 & 700 至 1200 元 & 负责写盘、时间戳和遥测副本，不运行视觉控制。\\
+7 & 机载存储 & 512 GB NVMe 和转接板，或高耐久等效方案 & 1 套 & 400 至 800 元 & 不建议把长期视频只写入普通 microSD。\\
+8 & 机载供电 & 4S 输入，稳定 5.1 V/6 A，连续不低于 30 W 的 DC-DC/BEC & 1 套 & 300 至 800 元 & 为记录器和相机供电，需过流保护并做电磁干扰测试。\\
+9 & 遥控链路 & 遥控器、接收机和独立失控保护 & 1 套 & 1000 至 2000 元 & 实飞的必要人工接管设备，不能用数传替代。\\
+10 & 飞行电池 & 4S 5000 mAh 级、20C 以上，以整机试验为准 & 2 至 3 块 & 1200 至 2500 元 & 目标带载有效飞行时间不低于 12 min。\\
+11 & 充电安全 & 平衡充电器、防火袋和电压检测设备 & 1 套 & 500 至 1200 元 & 必要的电池安全物料。\\
+12 & 安装备件 & 减振、屏蔽线、固定件、备桨、备用 ESC 和连接器 & 1 批 & 800 至 2000 元 & 用于重心调整、线缆固定和现场维修。\\
+13 & 地面附件 & 基站三脚架、移动电源、USB 延长线和 4G 热点 & 1 批 & 500 至 1500 元 & 支持自建基站和 CORS 两种方式。\\
+\midrule
+\multicolumn{4}{r}{\textbf{规划总额}} & \multicolumn{2}{l}{\textbf{约 1.7 万至 3 万元}} \\
+\bottomrule
+\end{longtable}
+\normalsize
+
+以上价格是 2026 年 7 月的规划区间，不是正式报价。采购申请应附国内供应商含税、交期、保修和完整装箱清单，不能直接按海外标价换算下单。
+
+\subsection{采购前技术门槛}
+
+\begin{enumerate}
+  \item 仿真 V1 完成 3 次验收飞行，控制接口和日志格式冻结；
+  \item 建立载荷表，包含 RTK、测距、相机、记录器、存储、供电、支架和线缆的重量、功耗与安装位置；
+  \item 以带载有效飞行时间不低于 12 min 为目标核算电池和推进余量；
+  \item 确认套件是否已包含 Pixhawk、M10、SiK 数传和 PM02，删除重复项；
+  \item 确认 RTK Base 与 Rover 均支持 RTCM、QGC 和 PX4；
+  \item 确认遥控和数传使用频段符合实际使用地区的管理要求；
+  \item 相机、树莓派和测距设备完成台架功耗、存储速度、电磁干扰和时间同步测试后再上机。
+\end{enumerate}
+
+\subsection{RTK 两种修正链路}
+
+\begin{tabularx}{\textwidth}{>{\bfseries}p{0.18\textwidth}X X}
+\toprule
+ & \textbf{自建基站} & \textbf{CORS/NTRIP} \\
+\midrule
+数据来源 & F9P Base 安装在稳定点，Base 通过 USB 连接 QGC。 & 地面电脑通过校园网络或 4G 获取 CORS 差分流。\\
+传输方式 & QGC 将 RTCM 封装为 MAVLink \texttt{GPS\_RTCM\_DATA}，经数传送到 Pixhawk 和 Rover。 & 地面软件取得 NTRIP 数据后，仍通过 MAVLink 数传向飞控注入。\\
+优点 & 不依赖外部服务，适合封闭试验线和相对坐标重复。 & 绝对坐标更容易保持跨日期一致，地面设备更少。\\
+限制 & 单纯 survey-in 可能只有较好的相对精度；若要绝对坐标，应架设在已知控制点或用 CORS 定准基站。 & 必须提前确认账号、覆盖、数据格式、网络连续性和使用许可。\\
+\bottomrule
+\end{tabularx}
+
+\section{真实轨道数据要求}
+
+\subsection{中线定义}
+
+轨道中线定义为同一断面左右钢轨轨头测量点的几何中点。不能使用卫星地图或普通手机 GPS 手工描线代替测量。首轮试验只选单一股道的直线和缓弯，不包含道岔、交叉渡线和带电接触网区段。
+
+\subsection{必须取得的数据}
+
+\small
+\begin{longtable}{p{0.19\textwidth}p{0.31\textwidth}p{0.36\textwidth}}
+\toprule
+\textbf{数据类别} & \textbf{字段或对象} & \textbf{用途与要求} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{数据类别} & \textbf{字段或对象} & \textbf{用途与要求} \\
+\midrule
+\endhead
+左右轨原始点 & 时间、经纬度、椭球高、FIX 类型、水平与垂直精度、卫星数 & 生成可复核的轨道中线，保留原始测量质量。\\
+中心线 & 点号、里程、ENU 三维坐标、航向、曲率、坡度、质量标记 & 直接提供给仿真、航线生成和循迹控制。\\
+坐标基准 & EPSG、地理坐标系、投影、椭球、正常高或椭球高、地球重力模型 & 防止经纬度、高程和局部坐标混用。\\
+基站信息 & 基站坐标、天线型号、天线高、架设方式、survey-in 或已知点来源 & 支持跨架次和跨日期复飞。\\
+轨道几何 & 轨距、曲线、坡度、超高、断链和里程标 & 检查中心线合理性并生成速度限制。\\
+任务边界 & 起飞区、返航点、接近段、减速段、应急降落区和禁入区 & 形成任务状态机和地理围栏。\\
+障碍物 & 树木、建筑、灯杆、桥梁、接触网及其高度和安全半径 & 形成禁飞区；本系统不以 RTK 循迹替代避障。\\
+环境质量 & GNSS 遮挡、多路径、数传盲区、地面反射、现场照片 & 决定哪些区段可测试以及需要哪些失效场景。\\
+管理信息 & 线路状态、许可、联系人、试验窗口和现场警戒要求 & 实飞放行的必要条件。\\
+\bottomrule
+\end{longtable}
+\normalsize
+
+\subsection{交付文件和字段}
+
+左右轨原始文件：
+
+\begin{verbatim}
+rail_left.csv / rail_right.csv
+point_id,timestamp_utc,lat_deg,lon_deg,h_ellipsoid_m,
+fix_type,num_sats,hacc_m,vacc_m,antenna_height_m
+\end{verbatim}
+
+处理后的中心线：
+
+\begin{verbatim}
+centerline.csv
+point_id,s_m,e_m,n_m,u_m,heading_rad,curvature_1pm,
+grade,cant_m,quality_flag
+\end{verbatim}
+
+安全空间数据使用 \verb|safety.geojson|，包含起降区、轨道走廊、禁入区、障碍物和应急降落区。测量元数据使用 \verb|survey_manifest.yaml|，记录坐标系、基站、天线、设备、固件、人员、日期、天气和处理软件版本。
+
+\subsection{测量流程和质量要求}
+
+\begin{enumerate}
+  \item 确认线路封闭、无列车、无带电接触网，并取得测量和飞行管理许可；
+  \item 优先使用已知控制点或 CORS 确定基站绝对坐标；
+  \item 以 5 Hz 至 10 Hz 记录左右轨轨头点，保存完整 RTK 质量字段；
+  \item 删除非 FIXED、跳点和明显多路径点，再将左右轨匹配到同一断面；
+  \item 取左右轨三维中点生成中心线，并按 0.5 m 间隔重采样；
+  \item 检查轨距、曲率、坡度、超高和里程连续性；
+  \item 对不少于 10\% 的关键点进行第二次独立测量；
+  \item 形成原始数据、处理脚本、中心线、安全区和质量报告的完整交付包。
+\end{enumerate}
+
+质量目标：中心线水平误差不超过 5 cm，高程误差不超过 10 cm；关键控制点必须为 RTK FIXED；起终点及曲线端点必须复测。正式航线在两端各保留不少于 10 m 的接近和减速区。
+
+\section{后续一年路线图}
+
+\begin{longtable}{p{0.16\textwidth}p{0.30\textwidth}p{0.42\textwidth}}
+\toprule
+\textbf{阶段} & \textbf{核心任务} & \textbf{阶段门槛} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{阶段} & \textbf{核心任务} & \textbf{阶段门槛} \\
+\midrule
+\endhead
+V1，第 1 个月 & 仿真循迹、RTK 状态模拟、安全状态机、日志与报告 & 3 次 200 m 仿真飞行通过验收；接口和参数冻结。\\
+V1.1，第 2 至 3 个月 & 询价采购、装机、拆桨联调、RTK 静态定位、测距测试、普通空旷场地低速航线 & 人工接管、失控保护、重心、振动、功耗和续航检查全部通过。\\
+V2，第 4 至 6 个月 & 测量校园轨道中线；封闭线路 RTK 循迹；同步保存影像和遥测；验证 FLOAT、LOST 和返航 & 真实 200 m 路段 3 次完成；误差、同步、数据完整性和安全记录达到指标。\\
+V2.1，第 7 至 9 个月 & 低温、积雪、高反光和弱纹理采集；防雾、保温和电池低温管理；视觉离线分析 & 证明设备在规定温度和天气窗口内可靠工作，形成冰雪数据集质量报告。\\
+V3，第 10 至 12 个月 & 根据数据决定是否增加视觉辅助；多架次任务、自动质检、里程索引、论文实验和安全规范 & 视觉若加入，只做辅助校正或质量判断，不绕过 PX4 安全控制。\\
+\bottomrule
+\end{longtable}
+
+\section{风险与安全边界}
+
+\riskbox{所有实飞只允许在已获管理方许可的封闭停用线路进行，必须无运行列车、无带电接触网、无降水且风速满足试验限制。普通开放式原型机不能默认用于降雪或冻雨。}
+
+\begin{itemize}
+  \item RTK 能提高定位精度，但不能发现列车、接触网、行人、树木或突发障碍；
+  \item 数传不是遥控器，QGroundControl 也不能替代独立人工接管链路；
+  \item 激光测距在雪面、强日光、降雪和大倾角下可能异常，必须设置有效范围和超时检查；
+  \item 自建基站的相对精度不等于绝对坐标准确，应使用已知点或 CORS 保持跨日期一致；
+  \item 首轮真实飞行按定高、定位保持、短直线、缓弯、完整路线逐级放行；
+  \item 任何定位与控制链路同时异常时，不得继续输出未经约束的前进速度。
+\end{itemize}
+
+\section{V1 最终交付物}
+
+\begin{itemize}
+  \item 独立的 \verb|rail_uav_v1| Git 工程和固定依赖；
+  \item 合成中心线、Gazebo 简化轨道和场景配置；
+  \item MAVSDK 循迹控制器、定位状态模拟器和安全状态机；
+  \item 相机采集预留接口；
+  \item 单元测试、集成场景、3 次验收日志和误差图表；
+  \item 一键运行说明、V1 测试报告和演示视频；
+  \item 实机采购询价表、载荷与功耗预算模板；
+  \item 真实轨道测量任务书和数据验收模板。
+\end{itemize}
+
+\clearpage
+\section*{参考资料}
+\addcontentsline{toc}{section}{参考资料}
+
+\begin{thebibliography}{9}
+\bibitem{px4rtk}
+PX4 Autopilot, ``RTK GNSS/GPS Integration,''
+\url{https://docs.px4.io/main/en/advanced/rtk_gps}.
+
+\bibitem{x500}
+Holybro, ``PX4 Development Kit - X500 V2,''
+\url{https://docs.holybro.com/drone-development-kit/px4-development-kit-x500v2}.
+
+\bibitem{f9p}
+u-blox, ``ZED-F9P High Precision GNSS Module,''
+\url{https://www.u-blox.com/en/product/zed-f9p-module}.
+
+\bibitem{camera}
+Arducam, ``B0499 IMX296 Global Shutter USB3 Camera Datasheet,''
+\url{https://blog.arducam.com/downloads/datasheet/B0499_IMX296_Global_Shutter_USB3.0_Camera_Module_Datasheet.pdf}.
+
+\bibitem{tf02}
+Benewake, ``TF02-Pro User Manual,''
+\url{https://en.benewake.com/uploadfiles/2023/03/20230331102719932.pdf}.
+
+\bibitem{pi5}
+Raspberry Pi, ``Raspberry Pi 5 Product Brief,''
+\url{https://pip-assets.raspberrypi.com/categories/892-raspberry-pi-5/documents/RP-008348-DS-4-raspberry-pi-5-product-brief.pdf}.
+
+\bibitem{mavsdk}
+MAVSDK, ``MAVSDK-Python QuickStart,''
+\url{https://mavsdk.mavlink.io/main/en/python/quickstart.html}.
+\end{thebibliography}
+
+\vfill
+\begin{center}
+\small\color{gray}
+本文档用于项目早期方案和采购论证。产品规格、频段、价格、法规和线路条件在采购及实飞前必须再次复核。
+\end{center}
+
+\end{document}

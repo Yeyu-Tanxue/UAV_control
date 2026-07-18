@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rail-uav-v1"
+version = "0.1.0"
+description = "轨道冰雪图像采集无人机V1仿真控制与遥测记录"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "mavsdk==3.15.3",
+]
+
+[project.scripts]
+rail-uav = "rail_uav_v1.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+

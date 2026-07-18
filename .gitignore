@@ -1,0 +1,55 @@
+# Codex与本地工具临时状态
+.agents/
+.docx_review/
+.playwright-cli/
+tmp/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# 运行产物
+logs/
+rail_uav_v1/logs/
+*.ulg
+*.bag
+*.bag2/
+
+# 原始采集数据：只提交清单、样例和统计结果
+data/raw/
+data/interim/
+datasets/
+recordings/
+videos/
+
+# LaTeX中间文件（保留.tex源文件和正式PDF）
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+*.xdv
+
+# 编辑器与操作系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+
