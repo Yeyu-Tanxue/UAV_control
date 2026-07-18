@@ -28,6 +28,8 @@ python -m rail_uav_v1.cli --help
 
 ## 2. 当前机器上的已安装环境
 
+目录位置与WSL注册信息的唯一声明见 [../docs/WSL环境与目录规划.md](../docs/WSL环境与目录规划.md)。
+
 当前已配置：
 
 - Ubuntu：`Ubuntu-22.04`（虚拟磁盘位于 `E:\WSL\Ubuntu-22.04`）
