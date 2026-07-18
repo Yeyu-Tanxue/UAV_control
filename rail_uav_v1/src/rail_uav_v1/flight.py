@@ -90,6 +90,7 @@ async def run_takeoff_hover_land(config: FlightConfig) -> Path:
             config.landing_timeout_s,
             "降落上锁",
         )
+        await asyncio.sleep(config.post_landing_record_seconds)
         flight_started = False
     except BaseException:
         if flight_started:

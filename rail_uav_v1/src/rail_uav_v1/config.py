@@ -8,14 +8,15 @@ from typing import Any
 
 @dataclass(frozen=True, slots=True)
 class FlightConfig:
-    system_address: str = "udp://:14540"
+    system_address: str = "udpin://0.0.0.0:14540"
     takeoff_altitude_m: float = 5.0
     hover_seconds: float = 10.0
-    telemetry_rate_hz: float = 10.0
+    telemetry_rate_hz: float = 12.0
     connect_timeout_s: float = 30.0
     health_timeout_s: float = 90.0
     takeoff_timeout_s: float = 45.0
     landing_timeout_s: float = 90.0
+    post_landing_record_seconds: float = 0.5
     log_dir: str = "logs"
 
     @classmethod
@@ -31,8 +32,12 @@ class FlightConfig:
         return config
 
     def validate(self) -> None:
-        if not self.system_address.startswith(("udp://", "tcp://", "serial://")):
-            raise ValueError("system_address 必须使用 udp://、tcp:// 或 serial://")
+        if not self.system_address.startswith(
+            ("udpin://", "udpout://", "udp://", "tcp://", "serial://")
+        ):
+            raise ValueError(
+                "system_address 必须使用 udpin://、udpout://、udp://、tcp:// 或 serial://"
+            )
         if not 0.5 <= self.takeoff_altitude_m <= 20.0:
             raise ValueError("V1起飞高度必须在0.5—20米之间")
         if self.hover_seconds < 0:
@@ -47,6 +52,7 @@ class FlightConfig:
         ):
             if getattr(self, name) <= 0:
                 raise ValueError(f"{name} 必须大于0")
+        if self.post_landing_record_seconds < 0:
+            raise ValueError("post_landing_record_seconds 不能为负数")
         if not self.log_dir.strip():
             raise ValueError("log_dir 不能为空")
-

@@ -5,9 +5,9 @@
 ## 当前状态
 
 - 已完成PX4 v1.17.0、Gazebo Harmonic和MAVSDK-Python开发环境。
-- 已实现X500仿真的连接、解锁、5米起飞、10秒悬停、降落和10 Hz遥测CSV记录程序。
+- 已实现X500仿真的连接、解锁、5米起飞、10秒悬停、降落和默认12 Hz遥测CSV记录程序。
 - Windows与WSL单元测试均已通过，共4项。
-- PX4 SITL核心已成功编译；首次Gazebo飞行验收等待Windows重启后继续。
+- PX4 SITL核心已成功编译；X500已连续3次完成5米起降，M1验收通过。
 - 采购清单与参考价格已整理，但按V1原则暂不采购，待仿真验收后再核价。
 
 详细进度见 [PROJECT_STATUS.md](PROJECT_STATUS.md)。

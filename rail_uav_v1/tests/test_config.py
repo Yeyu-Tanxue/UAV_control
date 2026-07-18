@@ -16,7 +16,8 @@ class FlightConfigTests(unittest.TestCase):
             )
             config = FlightConfig.from_json(path)
         self.assertEqual(config.takeoff_altitude_m, 5)
-        self.assertEqual(config.telemetry_rate_hz, 10)
+        self.assertEqual(config.telemetry_rate_hz, 12)
+        self.assertEqual(config.system_address, "udpin://0.0.0.0:14540")
 
     def test_reject_unknown_field(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -32,4 +33,3 @@ class FlightConfigTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

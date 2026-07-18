@@ -137,9 +137,11 @@ HKCU\Software\Microsoft\Windows\CurrentVersion\Lxss
 
 说明：Microsoft Store中是否安装Ubuntu应用，不等同于WSL发行版是否已经在当前用户下注册。项目以实际用户的 `wsl --list`、Lxss注册项和VHD路径三者一致为准。
 
-## 4. 当前运行问题与注册问题的区别
+## 4. 运行问题与注册问题的区别
 
-WSL发行版注册问题已经确认并解决。之后首次后台启动Gazebo时出现的 `WslService` 无响应属于运行时服务死锁，是另一件事，不代表发行版再次丢失。该问题需要重启Windows后继续首飞，不能通过重新安装Ubuntu解决。
+WSL发行版注册问题已经确认并解决。之后首次后台启动Gazebo时出现的 `WslService` 无响应属于运行时服务死锁，是另一件事，不代表发行版再次丢失，也不能通过重新安装Ubuntu解决。
+
+2026-07-18重启Windows后，`Ubuntu-22.04`、PX4构建、MAVSDK和Gazebo均正常，随后完成连续3次有效X500起降。后续启动仿真应由Windows托管WSL进程或在独立终端前台运行；不要在WSL中使用无法追踪父进程和日志的临时 `nohup` 启动方式。
 
 ## 5. 标准启动方式
 

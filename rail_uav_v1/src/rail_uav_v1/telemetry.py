@@ -99,8 +99,9 @@ class TelemetryRecorder:
 
     async def _write_loop(self) -> None:
         sample_index = 0
+        loop = asyncio.get_running_loop()
+        next_deadline = loop.time()
         while not self._stop_event.is_set():
-            started = time.monotonic()
             self._snapshot.timestamp_utc = datetime.now(timezone.utc).isoformat()
             self._snapshot.monotonic_ns = time.monotonic_ns()
             self._snapshot.sample_index = sample_index
@@ -109,13 +110,14 @@ class TelemetryRecorder:
             assert self._stream is not None
             self._stream.flush()
             sample_index += 1
-            elapsed = time.monotonic() - started
+            next_deadline += self._period_s
+            delay = max(0.0, next_deadline - loop.time())
             try:
-                await asyncio.wait_for(
-                    self._stop_event.wait(), timeout=max(0.0, self._period_s - elapsed)
-                )
+                await asyncio.wait_for(self._stop_event.wait(), timeout=delay)
             except asyncio.TimeoutError:
                 pass
+            if loop.time() - next_deadline > self._period_s:
+                next_deadline = loop.time()
 
     def _update_position_velocity(self, value: Any) -> None:
         position = value.position
