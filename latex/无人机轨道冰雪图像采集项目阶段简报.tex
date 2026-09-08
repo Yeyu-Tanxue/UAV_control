@@ -1,0 +1,179 @@
+\documentclass[UTF8,a4paper,11pt,fontset=none]{ctexart}
+\usepackage{geometry}
+\geometry{left=19mm,right=19mm,top=18mm,bottom=20mm,headheight=14pt}
+\usepackage{fontspec}
+\setCJKmainfont[AutoFakeBold=2]{Microsoft YaHei}
+\setCJKsansfont[AutoFakeBold=2]{Microsoft YaHei}
+\setCJKmonofont{SimSun}
+\setmainfont{Arial}
+\setsansfont{Arial}
+\setmonofont{Consolas}
+\usepackage{booktabs,tabularx,array,xcolor,hyperref,fancyhdr,titlesec,enumitem,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{Navy}{HTML}{20384E}
+\definecolor{Blue}{HTML}{1C7899}
+\definecolor{Green}{HTML}{2C7A67}
+\definecolor{Pale}{HTML}{EFF5F6}
+\definecolor{Gray}{HTML}{F5F6F7}
+\definecolor{Line}{HTML}{CBD5DA}
+\hypersetup{colorlinks=true,linkcolor=Blue,urlcolor=Blue,pdfauthor={轨道冰雪图像采集项目},pdftitle={无人机轨道冰雪图像采集项目阶段总结}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small 无人机轨道冰雪图像采集项目}
+\fancyhead[R]{\small 阶段总结}
+\fancyfoot[L]{\scriptsize 2026 年 9 月 8 日}
+\fancyfoot[R]{\small \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\titleformat{\section}{\Large\bfseries\sffamily\color{Navy}}{}{0pt}{}
+\titleformat{\subsection}{\large\bfseries\sffamily\color{Blue}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{0.9em}{0.35em}
+\titlespacing*{\subsection}{0pt}{0.65em}{0.2em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.35em}
+\setlist[itemize]{leftmargin=1.45em,itemsep=0.18em,topsep=0.18em}
+\renewcommand{\arraystretch}{1.24}
+\newcommand{\note}[1]{\begin{center}\fcolorbox{Line}{Pale}{\parbox{0.94\textwidth}{#1}}\end{center}}
+\begin{document}
+
+\begin{center}
+\vspace*{3mm}
+{\sffamily\bfseries\fontsize{23}{29}\selectfont\color{Navy}无人机轨道冰雪图像采集项目\par}
+\vspace{1mm}
+{\sffamily\fontsize{15}{20}\selectfont\color{Blue}阶段总结\par}
+\vspace{3mm}
+{\small 记录时间：2026 年 9 月 8 日}
+\end{center}
+
+\note{这项工作的目标是在接触真实无人机之前，先把轨道场景下的起降、短距离前飞、数据记录和异常处理跑通。项目目前处于软件在环仿真和离线视觉实验阶段：飞行控制已经形成可重复闭环，轨道分割与道岔检测已有基线，但相机取帧和视觉控制还没有接入飞行任务。}
+
+\section{项目要解决的问题}
+
+轨道冰雪图像采集不是单独训练一个识别模型。实际系统还需要回答三个问题：无人机能否稳定完成低空任务；识别失败时是否会继续前飞；采集数据能否追溯到具体任务状态。为降低试错风险，我先把工作拆成飞行控制、视觉数据和任务安全三部分，分别验证后再做闭环集成。
+
+\section{目前做到哪一步}
+
+\begin{tabularx}{\textwidth}{>{\bfseries\color{Navy}}p{0.23\textwidth}X}
+\toprule
+部分 & 当前结果 \\
+\midrule
+PX4 仿真起降 & X500 连续 3 次完成 5 m 起飞、10 s 悬停和自动降落；三份日志平均频率均为 12.000 Hz，最后一行均为上锁状态。\\
+任务状态机 & 已完成“悬停、模拟识别、0.2 m/s 前飞、再次悬停”的循环，支持 dry-run 和 SITL 两种后端，并在异常时请求保持和降落。\\
+轨道数据处理 & 完成 RailGoerl24 的 12,205 帧审计，以及 L4R\_NLB 春、秋、冬三季轨道区域和道岔标签转换。\\
+视觉实验 & 已训练轨道区域分割和道岔检测基线，并在跨数据集测试中记录误报、漏检和域差异，当前模型只用于离线实验和预标注。\\
+\bottomrule
+\end{tabularx}
+
+\section{系统结构}
+
+\begin{center}
+\begin{tikzpicture}[
+box/.style={draw=Line,fill=Gray,rounded corners=2pt,minimum width=3.1cm,minimum height=1.15cm,align=center,text width=2.75cm,font=\small},
+active/.style={box,draw=Blue,fill=Pale},
+arr/.style={-{Latex[length=2.2mm]},line width=0.9pt,color=Green}]
+\node[active] (data) {轨道图像与标注\\清洗、审计、划分};
+\node[box,right=6mm of data] (model) {离线视觉模型\\轨道区域、道岔};
+\node[box,right=6mm of model] (mission) {任务状态机\\悬停、识别、前飞};
+\node[active,right=6mm of mission] (sim) {PX4/Gazebo\\MAVSDK 控制};
+\draw[arr] (data) -- (model);
+\draw[arr] (model) -- (mission);
+\draw[arr] (mission) -- (sim);
+\node[box,below=7mm of model] (log) {遥测与事件 CSV\\位置、姿态、状态、异常};
+\node[box,below=7mm of mission] (safe) {安全处理\\限高限速、拒识、降落};
+\draw[arr] (sim.south) |- (safe.east);
+\draw[arr] (mission.south) -- (safe.north);
+\draw[arr] (safe.west) -- (log.east);
+\end{tikzpicture}
+\end{center}
+
+主要工具为 Python、PX4 v1.17.0、Gazebo Harmonic、MAVSDK-Python 3.15.3、PyTorch、Ultralytics YOLO、WSL2 和 Git。
+
+\clearpage
+\section{已经完成的工作}
+
+\subsection{飞行控制与日志}
+
+\begin{itemize}
+\item 配置并编译 PX4 SITL，完成 1140 步构建；在 Gazebo 中使用 X500 进行起飞和降落验证。
+\item 用 MAVSDK 实现连接、定位健康检查、解锁、起飞、Offboard 速度控制、降落和上锁确认；运行前必须显式确认 SITL，避免误连真实飞控。
+\item 遥测 CSV 记录 NED 位置与速度、姿态、飞行模式、电池、GPS 和健康状态。降落后继续记录 0.5 s，确保保留最终上锁状态。
+\item 将飞行器接口、任务状态机和识别器拆开。识别拒绝、程序异常或取消时，任务优先发送零速度并请求降落；未确认触地时不会强制解锁。
+\end{itemize}
+
+\begin{center}
+\begin{tabular}{>{\centering\arraybackslash}p{0.13\textwidth}>{\centering\arraybackslash}p{0.20\textwidth}>{\centering\arraybackslash}p{0.20\textwidth}>{\centering\arraybackslash}p{0.30\textwidth}}
+\toprule
+架次 & 平均记录频率 & 最大高度 & 结束状态 \\
+\midrule
+1 & 12.000 Hz & 5.057 m & 已降落并上锁 \\
+2 & 12.000 Hz & 4.994 m & 已降落并上锁 \\
+3 & 12.000 Hz & 5.015 m & 已降落并上锁 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+模拟识别联调还生成了 23 条任务事件和 486 行遥测，平均频率 13.69 Hz，包含 3 次识别完成事件且没有 ERROR。
+
+\subsection{数据准备与视觉实验}
+
+\begin{tabularx}{\textwidth}{>{\bfseries\color{Blue}}p{0.24\textwidth}>{\centering\arraybackslash}p{0.16\textwidth}X}
+\toprule
+工作 & 数量 & 结果 \\
+\midrule
+RailGoerl24 数据审计 & 12,205 帧 & 61 段视频，33,555 个人和 298 个自行车实例；按完整视频划分 8,423/1,888/1,894 帧，防止相邻帧跨集合。\\
+L4R\_NLB 轨道数据 & 6,806 张 & 春、秋、冬分别得到 2,792、1,634、2,380 张可用轨道区域样本；无目标、自交或面积过小的标签均记录排除原因。\\
+轨道区域分割 & 单季 1 epoch & 冬季时间块测试 Mask mAP50 为 0.992、mAP50-95 为 0.986；春季分别为 0.976、0.964。\\
+多季节道岔检测 & 7,056 张 & 772 张正样本和 1,130 个单类 switch 框；独立测试 P/R/mAP50/mAP50-95 为 0.433/0.336/0.349/0.137。\\
+人工复核批次 & 200 张 & RailGoerl24 首批按 136/32/32 固定为 train/val/test，保留序列覆盖、困难样本和独立留出集。\\
+\bottomrule
+\end{tabularx}
+
+\subsection{测试情况}
+
+2026 年 9 月 8 日重新运行两套工程测试：\texttt{rail\_uav\_v1} 的 9 项测试和 \texttt{UAV\_control\_demo} 的 18 项测试均通过。测试覆盖参数边界、任务状态迁移、拒识与取消后的安全降落、遥测与事件输出、数据转换、序列级划分和 Gazebo 轨道世界生成。
+
+\clearpage
+\section{过程中做出的取舍}
+
+\begin{itemize}
+\item \textbf{先缩小飞行任务。}早期计划包含 200 m 中心线循迹和 RTK 失效状态机，但当前先验证短距离“悬停、识别、前飞”闭环，避免在相机和识别模块尚未接入时同时调试过多环节。
+\item \textbf{数据按序列划分。}同一视频的相邻帧高度相似，逐帧随机划分会使测试指标偏高，因此 RailGoerl24 按完整视频划分，L4R\_NLB 按连续 250 帧时间块划分。
+\item \textbf{道岔检测不直接决定方向。}fork 和 merge 会随观察方向变化，因此合并为 switch 类，只报告前方出现道岔。后续选左、选右需要结合轨道区域中心线和预设任务。
+\item \textbf{没有把数据集内指标当作实用效果。}轨道分割在 L4R\_NLB 上指标较高，但迁移到 RailGoerl24 后仍有漏检和误报。现阶段模型可用于生成标注草稿，不能直接控制无人机。
+\end{itemize}
+
+\section{尚未完成的部分}
+
+\begin{itemize}
+\item Gazebo 相机尚未接入任务状态机，模拟识别没有读取真实图像。
+\item 轨道分割、道岔检测和人员检测尚未组合为实时决策模块。
+\item 还没有完成视觉结果到飞行指令的闭环，也没有进行真实轨道飞行。
+\item 真实飞行前仍需复核载荷、供电、通信、人工接管和场地许可。
+\end{itemize}
+
+\section{下一步计划}
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=0.18em,topsep=0.18em]
+\item 在悬停状态从 Gazebo 相机保存单帧，并把图像路径写入事件日志。
+\item 用真实识别适配器替换模拟识别，记录标签、置信度和耗时。
+\item 对相机超时、模型异常和低置信结果执行“保持悬停并降落”，连续完成 3 次 SITL 验收。
+\item 修订 RailGoerl24 首批人工标签，在独立 val/test 上重新训练和选择阈值。
+\item 仿真闭环稳定后再确定树莓派、相机和飞行平台，不在当前阶段直接采购。
+\end{enumerate}
+
+\section{项目经历摘要}
+
+\begin{center}
+\fcolorbox{Line}{Gray}{\begin{minipage}{0.93\textwidth}
+\textbf{无人机轨道冰雪图像采集项目}\hfill Python / PX4 / Gazebo / MAVSDK / PyTorch
+\begin{itemize}[leftmargin=1.4em]
+\item 基于 PX4、Gazebo 和 MAVSDK 搭建无人机软件在环飞行任务，完成连接、起降、Offboard 速度控制、遥测记录和异常降落；连续 3 次 5 m 起降验证通过，日志频率稳定为 12 Hz。
+\item 将飞控接口、任务状态机和识别模块解耦，实现“悬停、识别、低速前飞”循环，并为识别拒绝、运行异常和程序取消设计保持与安全降落流程。
+\item 编写轨道视觉数据清洗和转换工具，审计 12,205 帧真实数据，整理 6,806 张多季节轨道分割样本和 7,056 张道岔检测样本，采用序列级划分避免相邻帧泄漏。
+\item 完成轨道分割与道岔检测基线，建立配置、日志、数据审计、仿真场景和自动测试流程；两套工程共 27 项测试通过。
+\end{itemize}
+\end{minipage}}
+\end{center}
+
+\vfill
+{\fontsize{7.2}{9}\selectfont\color{Navy}\textbf{GitHub：}\href{https://github.com/Yeyu-Tanxue/UAV_control}{github.com/Yeyu-Tanxue/UAV\_control}\quad\href{https://github.com/Yeyu-Tanxue/UAV_control_demo}{github.com/Yeyu-Tanxue/UAV\_control\_demo}}
+\end{document}

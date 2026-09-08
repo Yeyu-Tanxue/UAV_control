@@ -52,4 +52,13 @@ Thumbs.db
 desktop.ini
 *.swp
 *~
-
+# 本工作区中的独立仓库与本地大文件
+/UAV_control_demo/
+/图像数据/
+/模型/
+/labelme_launch_debug.png
+/指令集/
+.venv*/
+*.7z
+*.zip
+*.pt

@@ -1,0 +1,16 @@
+{
+  "system_address": "udpin://0.0.0.0:14540",
+  "takeoff_altitude_m": 2.0,
+  "settle_seconds": 2.0,
+  "recognition_delay_s": 1.0,
+  "forward_speed_m_s": 0.2,
+  "forward_seconds": 5.0,
+  "cycle_count": 3,
+  "telemetry_rate_hz": 12.0,
+  "connect_timeout_s": 30.0,
+  "health_timeout_s": 90.0,
+  "takeoff_timeout_s": 45.0,
+  "landing_timeout_s": 90.0,
+  "post_landing_record_seconds": 0.5,
+  "log_dir": "logs"
+}
